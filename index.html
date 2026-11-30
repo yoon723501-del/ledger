@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>가계부</title>
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="가계부">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="month">
+      <button class="icon-btn" id="prevMonth" aria-label="이전 달">‹</button>
+      <h1 id="monthLabel">–</h1>
+      <button class="icon-btn" id="nextMonth" aria-label="다음 달">›</button>
+    </div>
+    <button class="sync" id="syncBtn" title="동기화"><span id="syncDot" class="dot"></span><span id="syncText">로컬</span></button>
+  </header>
+
+  <section class="summary">
+    <div><span>지출</span><strong id="sumExpense" class="neg">0</strong></div>
+    <div><span>수입</span><strong id="sumIncome" class="pos">0</strong></div>
+    <div><span>합계</span><strong id="sumNet">0</strong></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="list" class="active">내역</button>
+    <button role="tab" data-tab="stats">통계</button>
+    <button role="tab" data-tab="settings">설정</button>
+  </nav>
+
+  <main>
+    <section id="tab-list" class="tab active">
+      <div id="list"></div>
+    </section>
+
+    <section id="tab-stats" class="tab">
+      <h2>카테고리별 지출</h2>
+      <div id="catBars" class="bars"></div>
+      <h2>자주 쓴 곳</h2>
+      <div id="topMerchants" class="bars"></div>
+    </section>
+
+    <section id="tab-settings" class="tab">
+      <h2>자동 기록 서버 (Google Apps Script)</h2>
+      <p class="hint">설정하면 카드 문자가 서버로 들어와 자동 기록되고, 폰과 PC가 같은 내역을 봅니다. 비워두면 이 기기에만 저장됩니다.</p>
+      <label>웹 앱 URL<input id="setUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+      <label>토큰<input id="setToken" type="password" placeholder="setup 실행 시 나온 TOKEN" autocomplete="off"></label>
+      <div class="row">
+        <button class="btn primary" id="saveSettings">저장 후 동기화</button>
+      </div>
+      <p class="hint" id="lastSync"></p>
+
+      <h2>분류 규칙</h2>
+      <p class="hint">내역의 카테고리를 바꾸면 같은 가게는 다음부터 자동으로 그 카테고리가 됩니다.</p>
+      <ul id="rules" class="rules"></ul>
+
+      <h2>앱 설치</h2>
+      <p class="hint" id="installHint">안드로이드 크롬: 메뉴 → "홈 화면에 추가". 아이폰 사파리: 공유 → "홈 화면에 추가".</p>
+      <button class="btn" id="installBtn" hidden>홈 화면에 설치</button>
+
+      <h2>데이터</h2>
+      <div class="row wrap">
+        <button class="btn" id="exportCsv">CSV 내보내기</button>
+        <button class="btn" id="exportJson">백업(JSON)</button>
+        <label class="btn file">복원<input id="importJson" type="file" accept="application/json" hidden></label>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab" id="addBtn" aria-label="내역 추가">+</button>
+
+  <dialog id="editor">
+    <form method="dialog" id="editForm">
+      <h2 id="editTitle">내역 추가</h2>
+      <details id="pasteBox">
+        <summary>결제 문자 붙여넣기로 채우기</summary>
+        <textarea id="pasteText" rows="4" placeholder="[Web발신] 신한카드(1234)승인 홍*동 12,300원(일시불)11/30 12:34 스타벅스"></textarea>
+        <div class="row">
+          <button type="button" class="btn" id="pasteClip">클립보드에서</button>
+          <button type="button" class="btn primary" id="parseBtn">분석</button>
+        </div>
+      </details>
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="type" value="expense" checked><span>지출</span></label>
+        <label><input type="radio" name="type" value="income"><span>수입</span></label>
+      </div>
+      <label>금액<input id="fAmount" inputmode="numeric" placeholder="0" required></label>
+      <label>날짜<input id="fDate" type="datetime-local" required></label>
+      <label>내용<input id="fMerchant" placeholder="가게 이름"></label>
+      <label>카테고리<select id="fCategory"></select></label>
+      <label>결제수단<input id="fAccount" placeholder="신한카드" list="accounts"></label>
+      <datalist id="accounts"></datalist>
+      <label>메모<input id="fMemo"></label>
+      <details id="rawBox" hidden><summary>원문</summary><pre id="fRaw"></pre></details>
+      <div class="row end">
+        <button type="button" class="btn danger" id="deleteBtn" hidden>삭제</button>
+        <span class="grow"></span>
+        <button type="button" class="btn" id="cancelBtn">취소</button>
+        <button type="submit" class="btn primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
